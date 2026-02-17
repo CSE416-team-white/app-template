@@ -1,19 +1,22 @@
 # config/
 
-Centralized configuration. All environment variables are read here and exported as a typed object.
+Environment configuration and database connection.
 
-## Usage
+## Files
 
-```ts
-import { config } from '../config/index.js';
-
-console.log(config.port); // number
-console.log(config.mongodbUri); // string
-console.log(config.jwtSecret); // string
-```
+| File     | Description                                    |
+| -------- | ---------------------------------------------- |
+| `env.ts` | Reads `.env` and exports a typed config object |
+| `db.ts`  | MongoDB connection via Mongoose                |
 
 ## Adding Config Values
 
 1. Add the variable to `.env.example` with a comment
-2. Add it to `config/index.ts` with a default value
-3. Import from `config` wherever needed — never read `process.env` directly elsewhere
+2. Add it to `env.ts`:
+   ```ts
+   export const env = {
+     // ...existing
+     redisUri: process.env.REDIS_URI || 'redis://localhost:6379',
+   };
+   ```
+3. Import from `env` wherever needed — never read `process.env` directly elsewhere

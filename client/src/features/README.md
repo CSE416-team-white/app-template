@@ -1,114 +1,74 @@
 # features/
 
-**This is the main organizational pattern.** Each feature is a self-contained module with its own API hooks, components, types, and hooks.
+Feature modules — the main organizational pattern for the frontend.
 
 ## Structure
 
+Each feature is self-contained:
+
 ```
 features/
-└── [feature-name]/
-    ├── api/          # API calls + React Query hooks
-    ├── components/   # Feature-specific components
-    ├── hooks/        # Feature-specific hooks
-    └── types/        # Feature-specific types
+├── players/
+│   ├── api/          # Fetch functions + React Query hooks
+│   ├── components/   # UI specific to this feature
+│   ├── hooks/        # Hooks specific to this feature
+│   └── types/        # Types specific to this feature
+└── draft/
+    ├── components/
+    ├── hooks/
+    └── types/
 ```
 
-Not every feature needs all subfolders — only create what you use.
+## Adding a New Feature
+
+1. Create the folder: `features/[name]/`
+2. Add subfolders as needed (you don't need all of them)
+3. Build types → api hooks → components
+4. Import the components in the page (`app/[name]/page.tsx`)
 
 ## Rules
 
-1. **Features don't import from other features.** If two features need the same thing, move it to the shared `components/`, `hooks/`, or `types/` folders.
-2. **Features own their API layer.** Each feature defines its own fetch functions and React Query hooks.
-3. **Pages import from features, not the other way around.** A page composes feature components together.
+- Features **cannot import from other features**
+- If two features need the same thing, move it to `shared/`
+- Pages in `app/` compose feature components — they import from features, not the other way around
+- Each subfolder is optional — only create what you need
 
-## Creating a New Feature
-
-Example: adding a `teams` feature.
-
-### 1. Define types
+## Example API Hook
 
 ```tsx
-// src/features/teams/types/index.ts
-import { BaseEntity } from '@/types/api';
-
-export type Team = BaseEntity & {
-  name: string;
-  owner: string;
-  members: string[];
-};
-```
-
-### 2. Add API hooks
-
-```tsx
-// src/features/teams/api/get-teams.ts
+// features/players/api/get-players.ts
 import { useQuery } from '@tanstack/react-query';
-import { api } from '@/lib/api-client';
-import { Team } from '../types';
+import { api } from '@/lib/axios';
+import { Player } from '../types';
 
-export function getTeams(): Promise<Team[]> {
-  return api.get('/teams');
+function getPlayers(): Promise<Player[]> {
+  return api.get('/players');
 }
 
-export function useGetTeams() {
+export function useGetPlayers() {
   return useQuery({
-    queryKey: ['teams'],
-    queryFn: getTeams,
+    queryKey: ['players'],
+    queryFn: getPlayers,
   });
 }
 ```
 
-```tsx
-// src/features/teams/api/create-team.ts
-import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { api } from '@/lib/api-client';
-import { Team } from '../types';
-
-type CreateTeamData = { name: string };
-
-export function useCreateTeam() {
-  const queryClient = useQueryClient();
-  return useMutation({
-    mutationFn: (data: CreateTeamData): Promise<Team> =>
-      api.post('/teams', data),
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['teams'] });
-    },
-  });
-}
-```
-
-### 3. Build feature components
+## Example Feature Component
 
 ```tsx
-// src/features/teams/components/teams-list.tsx
-import { useGetTeams } from '../api/get-teams';
+// features/players/components/players-list.tsx
+import { useGetPlayers } from '../api/get-players';
+import { LoadingSpinner } from '@/shared/components/feedback/loading-spinner';
 
-export function TeamsList() {
-  const { data: teams, isLoading } = useGetTeams();
-  if (isLoading) return <p>Loading...</p>;
+export function PlayersList() {
+  const { data: players, isLoading } = useGetPlayers();
+  if (isLoading) return <LoadingSpinner />;
   return (
     <ul>
-      {teams?.map((team) => (
-        <li key={team._id}>{team.name}</li>
+      {players?.map((p) => (
+        <li key={p._id}>{p.name}</li>
       ))}
     </ul>
-  );
-}
-```
-
-### 4. Use in a page
-
-```tsx
-// src/app/(app)/teams/page.tsx
-import { TeamsList } from '@/features/teams/components/teams-list';
-
-export default function TeamsPage() {
-  return (
-    <div>
-      <h1 className="text-2xl font-bold">Teams</h1>
-      <TeamsList />
-    </div>
   );
 }
 ```

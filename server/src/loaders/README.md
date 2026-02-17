@@ -1,45 +1,40 @@
 # loaders/
 
-App initialization — each loader sets up one piece of the application.
+App initialization. Each loader sets up one piece of the application.
 
 ## Files
 
-| File          | Description                                                    |
-| ------------- | -------------------------------------------------------------- |
-| `index.ts`    | Orchestrates all loaders in order                              |
-| `express.ts`  | Configures Express (cors, json parsing, routes, error handler) |
-| `mongoose.ts` | Connects to MongoDB                                            |
+| File         | Description                                            |
+| ------------ | ------------------------------------------------------ |
+| `express.ts` | Configures Express (cors, json, routes, error handler) |
+
+## Registering Feature Routes
+
+Add new feature routes in `express.ts`:
+
+```ts
+import { playerRoutes } from '../features/players/player.routes.js';
+import { authRoutes } from '../features/auth/auth.routes.js';
+
+app.use('/api/players', playerRoutes);
+app.use('/api/auth', authRoutes);
+```
 
 ## Adding a Loader
 
-Example: adding a Redis connection.
+If you add a new external service (Redis, WebSocket, etc.):
 
 ```ts
-// src/loaders/redis.ts
+// loaders/redis.ts
 import { createClient } from 'redis';
-import { config } from '../config/index.js';
+import { env } from '../config/env.js';
 
 export async function loadRedis() {
-  const client = createClient({ url: config.redisUri });
+  const client = createClient({ url: env.redisUri });
   await client.connect();
   console.log('Connected to Redis');
   return client;
 }
 ```
 
-Then add it to the orchestrator:
-
-```ts
-// src/loaders/index.ts
-import { type Express } from 'express';
-import { loadExpress } from './express.js';
-import { loadMongoose } from './mongoose.js';
-import { loadRedis } from './redis.js';
-
-export async function loadAll(app: Express): Promise<void> {
-  await loadMongoose();
-  await loadRedis();
-  loadExpress(app);
-  console.log('All loaders finished');
-}
-```
+Then call it in `app.ts` before `loadExpress()`.

@@ -1,6 +1,6 @@
 # testing/
 
-Test setup and utilities.
+Test infrastructure — NOT where tests go. Tests live next to the code they test.
 
 ## Files
 
@@ -11,30 +11,21 @@ Test setup and utilities.
 
 ## Writing Tests
 
-Always use the custom `render` from here instead of `@testing-library/react`:
+Always use the custom `render` from here:
 
 ```tsx
 import { describe, it, expect } from 'vitest';
 import { render, screen } from '@/testing/test-utils';
-import { MyComponent } from './my-component';
+import { Button } from '@/shared/components/ui/button';
 
-describe('MyComponent', () => {
+describe('Button', () => {
   it('renders correctly', () => {
-    render(<MyComponent />);
-    expect(screen.getByText('Hello')).toBeInTheDocument();
+    render(<Button>Click</Button>);
+    expect(screen.getByRole('button')).toBeInTheDocument();
   });
 });
 ```
 
-This ensures all providers (QueryClient, etc.) are available in tests.
+## When to Update
 
-## Test File Naming
-
-Put test files next to the code they test:
-
-```
-components/ui/button.tsx
-components/ui/button.test.tsx
-features/teams/api/get-teams.ts
-features/teams/api/get-teams.test.ts
-```
+When you add a new provider to `app/providers.tsx`, add it to `test-utils.tsx` too so tests have the same environment.

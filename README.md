@@ -16,6 +16,7 @@ CSE416 Team Project — fullstack starter template.
 | **Linting**      | ESLint 9 (flat config)                |
 | **Formatting**   | Prettier                              |
 | **Git Hooks**    | Husky + lint-staged                   |
+| **CI**           | GitHub Actions                        |
 
 ## Getting Started
 
@@ -50,30 +51,42 @@ Client runs on `http://localhost:3000`, server on `http://localhost:3001`.
 
 ```
 app-template/
-├── client/                 # Next.js frontend
+├── client/                     # Next.js frontend
 │   └── src/
-│       ├── app/            # Pages and layouts (App Router)
-│       ├── components/     # Shared UI components
-│       ├── features/       # Feature modules (main pattern)
-│       ├── hooks/          # Shared custom hooks
-│       ├── lib/            # Configured libraries (axios, react-query)
-│       ├── testing/        # Test setup and utilities
-│       ├── types/          # Shared TypeScript types
-│       └── utils/          # Utility functions
+│       ├── app/                # Pages and layouts (Next.js App Router)
+│       │   ├── players/
+│       │   ├── rankings/
+│       │   ├── draft/
+│       │   └── my-team/
+│       ├── features/           # Feature modules (main pattern)
+│       │   ├── players/
+│       │   └── draft/
+│       ├── shared/             # Frontend-only shared code
+│       │   ├── components/     # Reusable UI (ui/, layout/, feedback/)
+│       │   ├── hooks/          # Shared hooks (useDebounce, etc.)
+│       │   ├── types/          # Generic types (API shapes)
+│       │   └── utils/          # Helpers (cn, formatters)
+│       ├── lib/                # Library configs (axios, react-query)
+│       └── testing/            # Test setup and utilities
 │
-├── server/                 # Express backend
+├── server/                     # Express backend
 │   └── src/
-│       ├── api/            # Routes and middleware
-│       ├── config/         # Environment config
-│       ├── loaders/        # App initialization
-│       ├── models/         # Mongoose schemas
-│       ├── services/       # Business logic
-│       ├── types/          # Types and Zod schemas
-│       └── utils/          # Utility functions
+│       ├── features/           # Feature modules
+│       │   ├── players/        # player.routes, .service, .model, .types
+│       │   ├── auth/           # auth.routes, .service, middlewares/
+│       │   ├── api-keys/
+│       │   └── users/
+│       ├── shared/             # Backend-only shared code
+│       │   ├── middlewares/    # Global middleware (error-handler, validate)
+│       │   ├── types/          # Type extensions (express.d.ts)
+│       │   └── utils/          # Helpers (ApiError, crypto)
+│       ├── config/             # env.ts + db.ts
+│       └── loaders/            # Express setup
 │
-├── eslint.config.mjs       # Shared ESLint config
-├── .prettierrc             # Shared Prettier config
-└── .husky/                 # Git hooks (lint-staged on commit)
+├── .github/workflows/          # CI (lint, typecheck, test, build)
+├── .husky/                     # Git hooks (lint-staged on commit)
+├── eslint.config.mjs           # Root ESLint config
+└── .prettierrc                 # Shared Prettier config
 ```
 
 Each folder has its own README with examples — read them to understand what goes where.
@@ -83,6 +96,7 @@ Each folder has its own README with examples — read them to understand what go
 ### File Naming
 
 - **Kebab-case** for all files: `get-teams.ts`, `teams-list.tsx`, `use-debounce.ts`
+- Backend features use **dot notation**: `player.routes.ts`, `player.service.ts`, `player.model.ts`
 - Test files sit next to the code they test: `button.tsx` + `button.test.tsx`
 
 ### Exports
@@ -92,19 +106,19 @@ Each folder has its own README with examples — read them to understand what go
 ### Frontend Architecture
 
 - **Feature-based organization** — code lives in `features/[name]/` with its own api, components, hooks, and types
-- Features **cannot import from other features** — shared code goes in `components/`, `hooks/`, or `types/`
-- Pages compose feature components — they import from features, not the other way around
+- Features **cannot import from other features** — shared code goes in `shared/`
+- Pages in `app/` compose feature components — they import from features, not the other way around
 - Server state uses **React Query hooks** — no raw `useEffect` + `fetch`
-- Use the `cn()` utility for Tailwind class composition
+- Use the `cn()` utility from `shared/utils/cn` for Tailwind class composition
 
 ### Backend Architecture
 
-- **3-layer pattern**: Route → Service → Model
-- Routes handle HTTP (parsing, status codes). Services handle logic. Models handle the database.
-- Services take and return **plain data** — no `req`/`res` objects
+- **Feature-based organization** — each feature owns its routes, service, model, and types
+- Routes call services, services call models — services never touch `req`/`res`
 - All request validation uses **Zod schemas** via the `validate` middleware
-- New environment variables go in `config/index.ts` — never read `process.env` directly elsewhere
-- New initialization steps go in `loaders/` — keep `app.ts` clean
+- Use `asyncHandler()` to wrap async route handlers — no try/catch in every route
+- New environment variables go in `config/env.ts` — never read `process.env` directly elsewhere
+- Register new feature routes in `loaders/express.ts`
 
 ### Code Quality
 
@@ -115,8 +129,11 @@ Each folder has its own README with examples — read them to understand what go
 
 ### Git Workflow
 
-- Husky runs **lint-staged** on every commit: ESLint + Prettier on staged `.ts`/`.tsx` files
-- Commits should pass linting before being pushed
+- All work goes through **feature branches + pull requests** — no direct pushes to master
+- Branch naming: `feature/add-teams-page`, `fix/login-redirect`, `chore/update-deps`
+- At least **1 teammate approval** before merging
+- CI must pass before merging
+- Husky runs **lint-staged** on every commit: ESLint + Prettier on staged files
 
 ## Scripts (root)
 

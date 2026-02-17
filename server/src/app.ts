@@ -1,14 +1,16 @@
 import express from 'express';
-import { config } from './config/index.js';
-import { loadAll } from './loaders/index.js';
+import { env } from './config/env.js';
+import { connectDB } from './config/db.js';
+import { loadExpress } from './loaders/express.js';
 
 async function start() {
   const app = express();
 
-  await loadAll(app);
+  await connectDB();
+  loadExpress(app);
 
-  app.listen(config.port, () => {
-    console.log(`Server running on http://localhost:${config.port}`);
+  app.listen(env.port, () => {
+    console.log(`Server running on http://localhost:${env.port}`);
   });
 }
 
